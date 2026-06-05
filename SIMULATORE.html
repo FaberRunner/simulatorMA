@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniAgricola — Simulatore Ciclo Continuo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F2EEE1;
+  --paper-2:#E7E0CC;
+  --surface:#FCFAF2;
+  --ink:#22201A;
+  --ink-soft:#6E6755;
+  --ink-faint:#9A9482;
+  --green-deep:#1E3A29;
+  --green:#4C7A3F;
+  --green-bright:#85B23A;
+  --soil:#3B362E;
+  --water:#5891AC;
+  --amber:#C8993B;
+  --clay:#BC5839;
+  --line:rgba(34,32,26,.13);
+  --line-strong:rgba(34,32,26,.24);
+  --shadow:0 1px 2px rgba(34,32,26,.06),0 8px 24px -12px rgba(34,32,26,.18);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Hanken Grotesk',sans-serif;
+  background:var(--paper);
+  background-image:radial-gradient(circle at 18% 0%,rgba(133,178,58,.10),transparent 42%),
+                   radial-gradient(circle at 96% 8%,rgba(88,145,172,.09),transparent 38%);
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;line-height:1.45;
+}
+.wrap{width:100%;margin:0 auto;padding:0 30px 64px}
+
+/* ---------- header ---------- */
+header{padding:30px 0 16px;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px}
+.mark{
+  width:46px;height:46px;border-radius:13px;flex:none;
+  background:var(--green-deep);color:var(--paper);
+  display:grid;place-items:center;font-family:'Fraunces',serif;font-weight:600;font-size:20px;
+  box-shadow:var(--shadow);
+}
+.brand h1{font-family:'Fraunces',serif;font-weight:500;font-size:27px;line-height:1.05;letter-spacing:-.01em}
+.brand h1 em{font-style:italic;color:var(--green)}
+.brand p{font-size:12.5px;color:var(--ink-soft);letter-spacing:.13em;text-transform:uppercase;margin-top:3px}
+.ver{font-size:11px;color:var(--ink-soft);border:1px solid var(--line-strong);padding:5px 10px;border-radius:999px;letter-spacing:.04em;white-space:nowrap}
+
+/* ---------- control bar ---------- */
+.controls{
+  background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  padding:14px 16px;box-shadow:var(--shadow);
+  display:flex;align-items:center;gap:18px 22px;flex-wrap:wrap;
+}
+.day-block{display:flex;align-items:center;gap:13px}
+.day-num{font-family:'Fraunces',serif;font-size:34px;font-weight:500;line-height:.95;letter-spacing:-.02em}
+.day-num span{font-size:13px;color:var(--ink-soft);font-family:'Hanken Grotesk',sans-serif;letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:1px}
+.day-date{font-size:13px;color:var(--ink-soft);text-transform:capitalize}
+.stepper{display:flex;gap:6px}
+.ctl-sep{width:1px;align-self:stretch;background:var(--line);margin:2px 0}
+.field{display:flex;flex-direction:column;gap:3px}
+.field label{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint)}
+.field input[type=date]{font-family:inherit;font-size:13px;color:var(--ink);border:1px solid var(--line-strong);background:var(--paper);border-radius:9px;padding:6px 9px}
+.spacer{flex:1 1 30px}
+
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+.btn{
+  display:inline-flex;align-items:center;gap:7px;justify-content:center;
+  font-size:13px;font-weight:600;border-radius:10px;padding:9px 14px;
+  border:1px solid var(--line-strong);background:var(--paper);color:var(--ink);
+  transition:transform .08s ease,background .15s ease,border-color .15s ease;
+}
+.btn:hover{background:#fff;border-color:var(--ink-soft)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--green-deep);color:var(--paper);border-color:var(--green-deep)}
+.btn.primary:hover{background:#26492f}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--ink-soft);padding:9px 8px}
+.btn.ghost:hover{color:var(--ink);background:var(--paper-2)}
+.btn.sm{padding:7px 10px;font-size:12px}
+.btn.step{width:36px;height:36px;padding:0;font-size:16px;font-weight:500}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* ---------- layout ---------- */
+.main{display:grid;grid-template-columns:1fr 320px;gap:22px;margin-top:22px}
+@media(max-width:960px){.main{grid-template-columns:1fr}}
+
+/* ---------- rack ---------- */
+.rack{display:flex;flex-direction:column;gap:16px}
+.rack-empty{
+  text-align:center;padding:26px 24px;color:var(--ink-soft);
+  background:var(--surface);border:1px dashed var(--line-strong);border-radius:14px;
+}
+.rack-empty h3{font-family:'Fraunces',serif;font-size:18px;color:var(--ink);font-weight:500;margin-bottom:5px}
+.rack-empty p{font-size:13px;max-width:430px;margin:0 auto 14px}
+
+.scaffale{background:var(--paper-2);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.scaffale-head{
+  display:flex;align-items:center;gap:12px;padding:13px 15px;cursor:pointer;
+  user-select:none;
+}
+.scaffale-head:hover{background:rgba(255,255,255,.35)}
+.sc-badge{
+  width:30px;height:30px;border-radius:9px;flex:none;
+  background:var(--green-deep);color:var(--paper);display:grid;place-items:center;
+  font-family:'Fraunces',serif;font-size:15px;font-weight:600;
+}
+.scaffale-head h3{font-family:'Fraunces',serif;font-weight:500;font-size:17px}
+.scaffale-head .meta{font-size:11.5px;color:var(--ink-soft)}
+.sc-occ{margin-left:auto;display:flex;align-items:center;gap:11px}
+.occ-bar{width:88px;height:6px;border-radius:3px;background:rgba(34,32,26,.12);overflow:hidden}
+.occ-bar i{display:block;height:100%;background:var(--green);border-radius:3px;transition:width .3s}
+.chev{font-size:13px;color:var(--ink-soft);transition:transform .2s}
+.scaffale.collapsed .chev{transform:rotate(-90deg)}
+.ripiani{padding:4px 13px 14px;display:flex;flex-direction:column;gap:8px}
+.scaffale.collapsed .ripiani{display:none}
+
+.ripiano{display:flex;align-items:stretch;gap:9px}
+.rip-tag{
+  flex:none;width:30px;border-radius:9px;background:rgba(59,54,46,.10);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  font-size:9px;color:var(--ink-soft);font-weight:600;letter-spacing:.04em;
+}
+.rip-tag b{font-family:'Fraunces',serif;font-size:14px;color:var(--ink);font-weight:600}
+.vaschette{
+  flex:1;display:flex;gap:6px;overflow-x:auto;padding-bottom:3px;min-width:0;
+  scrollbar-width:thin;
+}
+.vaschette::-webkit-scrollbar{height:6px}
+.vaschette::-webkit-scrollbar-thumb{background:rgba(34,32,26,.2);border-radius:3px}
+
+/* vaschetta tile (compact) */
+.v{flex:1 0 72px;border-radius:10px;min-height:96px;cursor:pointer;position:relative;transition:transform .1s ease,box-shadow .15s ease}
+.v:active{transform:scale(.97)}
+.v.empty{
+  border:1.4px dashed var(--line-strong);background:rgba(252,250,242,.45);
+  display:grid;place-items:center;
+}
+.v.empty:hover{border-color:var(--green);background:#fff}
+.v.empty b{font-family:'Fraunces',serif;font-size:19px;font-weight:400;color:var(--ink-faint)}
+.v.tray{background:var(--surface);border:1px solid var(--line);overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.v.tray:hover{box-shadow:0 2px 4px rgba(34,32,26,.08),0 12px 26px -14px rgba(34,32,26,.32);transform:translateY(-1px)}
+.v .band{height:4px;width:100%;flex:none}
+.v .vb{padding:7px 8px 8px;display:flex;flex-direction:column;gap:5px;flex:1}
+.v .vn{font-size:10px;font-weight:600;line-height:1.16;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:23px}
+.v .vph{font-size:8px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:4px}
+.v .vph .pd{width:5px;height:5px;border-radius:50%;flex:none}
+.v .vfoot{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:auto}
+.v .vage{font-family:'Fraunces',serif;font-size:13px;color:var(--ink)}
+.v .vage small{font-family:'Hanken Grotesk',sans-serif;font-size:8.5px;color:var(--ink-faint);font-weight:600}
+.v .vbar{height:3px;border-radius:2px;background:var(--paper-2);overflow:hidden}
+.v .vbar i{display:block;height:100%;border-radius:2px}
+.v .cd{font-size:8px;font-weight:800;letter-spacing:.02em;padding:2px 5px;border-radius:999px;white-space:nowrap}
+.v .cd.go{background:var(--green-bright);color:#1c2e0c}
+.v .cd.wait{background:var(--paper-2);color:var(--ink-soft)}
+.v .cd.over{background:var(--clay);color:#fff}
+.v .gdot{position:absolute;top:8px;right:7px;width:7px;height:7px;border-radius:50%;border:1.5px solid var(--surface)}
+.v.ready{animation:pulse 2.4s ease-in-out infinite}
+.v.over-t{background:rgba(188,88,57,.07)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(133,178,58,0),var(--shadow)}50%{box-shadow:0 0 0 3px rgba(133,178,58,.30),var(--shadow)}}
+
+/* ---------- sidebar ---------- */
+.aside{display:flex;flex-direction:column;gap:18px;align-self:start;position:sticky;top:14px}
+@media(max-width:960px){.aside{position:static}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.card h4{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.today-date{font-family:'Fraunces',serif;font-size:18px;font-weight:500;text-transform:capitalize;margin-bottom:12px}
+.stat-row{display:flex;gap:9px}
+.stat{flex:1;background:var(--paper);border:1px solid var(--line);border-radius:11px;padding:9px 8px;text-align:center}
+.stat .n{font-family:'Fraunces',serif;font-size:22px;font-weight:600;line-height:1}
+.stat .l{font-size:9.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em;margin-top:3px}
+.stat.go .n{color:var(--green)}
+.stat.over .n{color:var(--clay)}
+.harvest-list{margin-top:11px;display:flex;flex-direction:column;gap:5px;max-height:184px;overflow:auto}
+.hl-item{display:flex;align-items:center;gap:8px;font-size:12px;background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:6px 9px;cursor:pointer}
+.hl-item:hover{border-color:var(--ink-soft)}
+.hl-item .gd{width:8px;height:8px;border-radius:50%;flex:none}
+.hl-item .pos{margin-left:auto;color:var(--ink-faint);font-size:10.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hl-item.over-i{background:rgba(188,88,57,.08);border-color:rgba(188,88,57,.3)}
+.muted{font-size:12px;color:var(--ink-faint);font-style:italic}
+
+/* timeline */
+.timeline{display:flex;gap:3px;align-items:flex-end;height:78px;margin-top:4px}
+.tl-day{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.tl-bar{width:100%;border-radius:3px 3px 0 0;background:var(--green);min-height:3px;transition:height .25s ease}
+.tl-bar.gap{background:repeating-linear-gradient(45deg,rgba(188,88,57,.34),rgba(188,88,57,.34) 3px,transparent 3px,transparent 6px);min-height:5px;border:1px solid rgba(188,88,57,.42)}
+.tl-bar.proj{opacity:.5}
+.tl-bar.today-bar{outline:2px solid var(--ink);outline-offset:1px}
+.tl-lbl{font-size:8.5px;color:var(--ink-faint);white-space:nowrap}
+.tl-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:10.5px;color:var(--ink-soft);margin-top:9px}
+.tl-legend span{display:flex;align-items:center;gap:5px}
+.swatch{width:11px;height:9px;border-radius:2px}
+
+/* legend — redesigned for readability */
+.legend{display:flex;flex-direction:column}
+.legend .lrow{display:flex;gap:11px;padding:9px 0;border-bottom:1px solid var(--line)}
+.legend .lrow:last-child{border-bottom:none;padding-bottom:0}
+.legend .lrow:first-child{padding-top:0}
+.legend .lchip{
+  width:16px;height:16px;border-radius:5px;flex:none;margin-top:1px;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);
+}
+.legend .ltext{display:flex;flex-direction:column;gap:1px}
+.legend .lname{font-size:12.5px;font-weight:700;color:var(--ink);display:flex;align-items:baseline;gap:7px}
+.legend .lname em{font-style:normal;font-size:10px;font-weight:600;color:var(--ink-faint);letter-spacing:.02em}
+.legend .ldesc{font-size:11px;color:var(--ink-soft);line-height:1.35}
+
+/* ---------- modal ---------- */
+.overlay{position:fixed;inset:0;background:rgba(28,26,20,.46);backdrop-filter:blur(2px);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:50;overflow:auto}
+.overlay.show{display:flex}
+.modal{background:var(--surface);border-radius:18px;width:100%;max-width:540px;box-shadow:0 30px 70px -20px rgba(0,0,0,.5);border:1px solid var(--line);animation:rise .2s ease}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.modal-head{padding:18px 20px 14px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.modal-head h2{font-family:'Fraunces',serif;font-weight:500;font-size:20px;line-height:1.15}
+.modal-head p{font-size:12px;color:var(--ink-soft);margin-top:3px}
+.x{font-size:20px;color:var(--ink-soft);line-height:1;padding:2px 6px;border-radius:7px}
+.x:hover{background:var(--paper-2);color:var(--ink)}
+.modal-body{padding:18px 20px}
+.modal-foot{padding:14px 20px 18px;display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap}
+
+.search{width:100%;font-family:inherit;font-size:13px;padding:9px 11px;border:1px solid var(--line-strong);border-radius:10px;background:var(--paper);margin-bottom:12px}
+.search:focus{outline:2px solid var(--green);outline-offset:-1px}
+.grp-block{margin-bottom:14px}
+.grp-title{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:7px;display:flex;align-items:center;gap:7px}
+.grp-title .gd{width:8px;height:8px;border-radius:50%}
+.var-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.var-pick{text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 10px;cursor:pointer;transition:border-color .12s,background .12s}
+.var-pick:hover{border-color:var(--green);background:#fff}
+.var-pick .vpn{font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px}
+.var-pick .vpd{font-size:10.5px;color:var(--ink-soft);margin-top:1px}
+.var-pick .soak{color:var(--water);font-weight:600}
+.tag-stock{font-size:8.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;background:rgba(188,88,57,.16);color:var(--clay);padding:1px 5px;border-radius:5px}
+
+.drow{display:flex;justify-content:space-between;gap:14px;font-size:13px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.drow:last-child{border-bottom:none}
+.drow .k{color:var(--ink-soft)}
+.drow .v2{font-weight:600;text-align:right}
+.detail-spr{display:flex;justify-content:center;padding:6px 0 12px}
+.phase-pick{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.pp{font-size:11px;font-weight:600;border:1px solid var(--line-strong);border-radius:8px;padding:6px 9px;cursor:pointer;display:flex;align-items:center;gap:6px;background:var(--paper)}
+.pp:hover{background:#fff}
+.pp.active{border-color:var(--ink);background:#fff}
+.pp .dot{width:9px;height:9px;border-radius:50%}
+.sub{font-size:11px;color:var(--ink-faint);margin-top:3px}
+.section-lbl{margin-top:16px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;font-size:10.5px;color:var(--ink-soft)}
+.warn-note{background:rgba(200,153,59,.13);border:1px solid rgba(200,153,59,.4);border-radius:10px;padding:9px 11px;font-size:12px;color:#7a5b14;margin-top:12px}
+.warn-note.cold{background:rgba(88,145,172,.12);border-color:rgba(88,145,172,.4);color:#2d5168}
+.fld{margin-bottom:13px}
+.fld label{display:block;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:5px}
+.fld select,.fld input[type=number]{width:100%;font-family:inherit;font-size:13px;padding:9px 10px;border:1px solid var(--line-strong);border-radius:10px;background:var(--paper)}
+.fixed-info{display:flex;gap:8px;margin-bottom:13px}
+.fixed-info .fi{flex:1;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 10px;text-align:center}
+.fixed-info .fi .n{font-family:'Fraunces',serif;font-size:18px;font-weight:600}
+.fixed-info .fi .l{font-size:9.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
+
+/* toast */
+.toast-wrap{position:fixed;left:0;right:0;bottom:20px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:80;pointer-events:none;padding:0 16px}
+.toast{pointer-events:auto;background:var(--green-deep);color:var(--paper);border-radius:13px;padding:12px 15px;font-size:13px;box-shadow:0 14px 34px -10px rgba(0,0,0,.5);display:flex;align-items:center;gap:13px;max-width:460px;animation:rise .22s ease}
+.toast.err{background:var(--clay)}
+.toast b{font-weight:700}
+.toast button{background:rgba(255,255,255,.16);color:var(--paper);font-size:12px;font-weight:600;padding:6px 11px;border-radius:8px;white-space:nowrap}
+.toast button:hover{background:rgba(255,255,255,.28)}
+.toast .tx{font-size:18px;padding:0 2px;opacity:.7;background:none}
+.toast .tx:hover{opacity:1;background:none}
+
+footer{margin-top:34px;text-align:center;font-size:11.5px;color:var(--ink-faint);line-height:1.7}
+footer b{color:var(--ink-soft);font-weight:600}
+
+/* ---------- segmented controls (view toggle + time mode) ---------- */
+.seg{display:inline-flex;background:var(--paper-2);border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px}
+.seg button{
+  font-size:12.5px;font-weight:600;border-radius:8px;padding:7px 13px;color:var(--ink-soft);
+  white-space:nowrap;transition:background .14s,color .14s;display:inline-flex;align-items:center;gap:6px;
+}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(34,32,26,.12)}
+.seg button.on.acc{background:var(--green-deep);color:var(--paper)}
+.seg .sdot{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.55}
+.seg button.on .sdot{opacity:1}
+.head-right{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.time-tag{font-size:11px;color:var(--ink-soft);display:flex;align-items:center;gap:5px}
+.time-tag .live{width:7px;height:7px;border-radius:50%;background:var(--clay);box-shadow:0 0 0 3px rgba(188,88,57,.18)}
+.time-tag.sim .live{background:var(--ink-faint);box-shadow:none}
+
+/* ---------- ripiano drag & drop ---------- */
+.rip-tag{cursor:grab;transition:background .14s}
+.rip-tag:hover{background:rgba(59,54,46,.2)}
+.rip-tag:active{cursor:grabbing}
+.rip-grip{font-size:9px;letter-spacing:-1px;color:var(--ink-faint);line-height:.7;margin-top:2px}
+.ripiano.dragging{opacity:.4}
+.ripiano.drop-ok{outline:2px dashed var(--green);outline-offset:2px;border-radius:11px;background:rgba(133,178,58,.08)}
+.ripiano{border-radius:11px;transition:background .12s}
+
+/* ---------- detailed analysis view ---------- */
+#analisi{margin-top:22px;display:none;flex-direction:column;gap:20px}
+.an-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.an-head h2{font-family:'Fraunces',serif;font-weight:500;font-size:22px}
+.an-head p{font-size:12.5px;color:var(--ink-soft)}
+.an-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+@media(max-width:880px){.an-stats{grid-template-columns:repeat(2,1fr)}}
+.an-stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow)}
+.an-stat .n{font-family:'Fraunces',serif;font-size:30px;font-weight:600;line-height:1}
+.an-stat .l{font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em;margin-top:5px}
+.an-stat.go .n{color:var(--green)}
+.an-stat.over .n{color:var(--clay)}
+.an-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+.an-card > h3{font-family:'Fraunces',serif;font-weight:500;font-size:17px;margin-bottom:3px}
+.an-card > .csub{font-size:12px;color:var(--ink-soft);margin-bottom:16px}
+
+/* detailed continuity timeline */
+.an-tl{display:flex;gap:4px;align-items:flex-end;height:150px;margin-bottom:6px}
+.an-tld{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;height:100%;justify-content:flex-end}
+.an-tlbar{width:100%;border-radius:4px 4px 0 0;background:var(--green);min-height:4px;position:relative;transition:height .25s ease}
+.an-tlbar.gap{background:repeating-linear-gradient(45deg,rgba(188,88,57,.32),rgba(188,88,57,.32) 4px,transparent 4px,transparent 8px);border:1px solid rgba(188,88,57,.4);min-height:6px}
+.an-tlbar.proj{opacity:.55}
+.an-tlbar.today-bar{outline:2px solid var(--ink);outline-offset:1px}
+.an-tlbar .cnt{position:absolute;top:-17px;left:0;right:0;text-align:center;font-size:10px;font-weight:700;color:var(--ink-soft)}
+.an-tllbl{font-size:9px;color:var(--ink-faint);text-align:center;line-height:1.25}
+.an-tllbl b{display:block;font-size:10px;color:var(--ink-soft)}
+.an-tllbl.today-l b{color:var(--ink)}
+
+/* day-by-day breakdown */
+.an-days{display:flex;flex-direction:column;gap:7px;margin-top:18px;max-height:380px;overflow:auto;padding-right:4px}
+.an-day{display:flex;gap:13px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--paper)}
+.an-day.is-today{border-color:var(--ink);background:#fff}
+.an-day.is-gap{border-style:dashed;border-color:rgba(188,88,57,.4)}
+.an-day .dd{flex:none;width:96px}
+.an-day .dd .dn{font-family:'Fraunces',serif;font-size:15px;font-weight:600}
+.an-day .dd .dt{font-size:10.5px;color:var(--ink-soft);text-transform:capitalize}
+.an-day .dd .dtag{font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--green);margin-top:2px}
+.an-day .dd .dtag.past{color:var(--ink-faint)}
+.an-day .dchips{flex:1;display:flex;flex-wrap:wrap;gap:5px;min-width:0}
+.an-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px 9px;cursor:pointer}
+.an-chip:hover{border-color:var(--ink-soft)}
+.an-chip .cdot{width:7px;height:7px;border-radius:50%;flex:none}
+.an-chip .cpos{color:var(--ink-faint);font-size:9.5px;font-variant-numeric:tabular-nums}
+.an-chip.over{background:rgba(188,88,57,.1);border-color:rgba(188,88,57,.32)}
+.an-day .dempty{font-size:11.5px;color:var(--ink-faint);font-style:italic;align-self:center}
+
+/* per-tray gantt */
+.gantt-axis{display:flex;margin-left:178px;border-bottom:1px solid var(--line-strong);padding-bottom:5px;margin-bottom:9px;position:relative}
+.gantt-tick{flex:1;font-size:9.5px;color:var(--ink-faint);text-align:center;min-width:0}
+.gantt-tick.today-tick{color:var(--ink);font-weight:700}
+.gantt-grp{margin-bottom:14px}
+.gantt-grp:last-child{margin-bottom:0}
+.gantt-gh{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px;display:flex;align-items:center;gap:7px}
+.gantt-gh .gd{width:9px;height:9px;border-radius:50%}
+.gantt-row{display:flex;align-items:center;gap:0;height:30px;margin-bottom:4px}
+.gantt-lbl{flex:none;width:178px;padding-right:14px;display:flex;align-items:baseline;gap:7px;overflow:hidden}
+.gantt-lbl .gn{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gantt-lbl .gp{font-size:9.5px;color:var(--ink-faint);white-space:nowrap;font-variant-numeric:tabular-nums}
+.gantt-track{flex:1;position:relative;height:22px;background:var(--paper);border-radius:6px;cursor:pointer;overflow:hidden;border:1px solid var(--line)}
+.gantt-track:hover{border-color:var(--ink-soft)}
+.gantt-seg{position:absolute;top:0;bottom:0;border-right:1px solid rgba(252,250,242,.6)}
+.gantt-today{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);z-index:3}
+.gantt-today::after{content:"";position:absolute;top:-3px;left:-3px;width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.gantt-now{position:absolute;top:50%;transform:translate(-50%,-50%);width:13px;height:13px;border-radius:50%;border:2.5px solid var(--surface);z-index:4;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.gantt-legend{display:flex;gap:15px;flex-wrap:wrap;font-size:11px;color:var(--ink-soft);margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}
+.gantt-legend span{display:flex;align-items:center;gap:6px}
+.gantt-legend i{width:13px;height:11px;border-radius:3px}
+.an-empty{text-align:center;padding:40px 24px;color:var(--ink-soft)}
+.an-empty h3{font-family:'Fraunces',serif;font-size:18px;color:var(--ink);font-weight:500;margin-bottom:5px}
+
+/* ============ v1.03 — SCAFFALI E VASCHETTE REALI ============ */
+
+/* SCAFFALE come mobile fisico: telaio con montanti laterali */
+.scaffale{
+  position:relative;
+  background:linear-gradient(180deg, #ECE5D0 0%, #DDD3B8 100%);
+  padding:0 14px;
+}
+.scaffale::before, .scaffale::after{
+  content:""; position:absolute; top:14px; bottom:14px; width:5px;
+  background:linear-gradient(180deg, #4a4036 0%, #2b2620 50%, #4a4036 100%);
+  border-radius:2px; pointer-events:none;
+}
+.scaffale::before{ left:5px; box-shadow:1px 0 1px rgba(0,0,0,.18) }
+.scaffale::after{ right:5px; box-shadow:-1px 0 1px rgba(0,0,0,.18) }
+.scaffale .ripiani{ padding:6px 4px 16px; gap:2px }
+
+/* RIPIANO verticale: trays sopra, asse-mensola sotto */
+.ripiano{
+  display:flex; flex-direction:column; gap:0;
+  background:transparent; padding:0;
+}
+.ripiano.dragging{ opacity:.4 }
+.ripiano.drop-ok{ outline:2px dashed var(--green-bright); outline-offset:3px; border-radius:6px }
+
+/* striscia trays che siedono sulla mensola */
+.vaschette{
+  flex:none; display:flex; gap:7px;
+  overflow-x:auto; padding:6px 4px 2px;
+  min-width:0; scrollbar-width:thin;
+}
+.vaschette::-webkit-scrollbar{height:6px}
+.vaschette::-webkit-scrollbar-thumb{background:rgba(34,32,26,.2);border-radius:3px}
+
+/* ASSE-MENSOLA: barra orizzontale spessa sotto i trays */
+.shelf-board{
+  position:relative; height:18px;
+  margin-top:-1px;
+  background:linear-gradient(180deg, #5e4e3a 0%, #463928 35%, #2f2418 100%);
+  border-radius:0 0 5px 5px;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.13),
+    0 5px 10px -5px rgba(0,0,0,.55),
+    0 1px 0 rgba(0,0,0,.25);
+}
+.shelf-tag{
+  position:absolute; left:8px; top:50%; transform:translateY(-50%);
+  display:inline-flex; align-items:center; gap:5px;
+  color:#EDE2C8; font-size:10px; font-weight:700; letter-spacing:.06em;
+  padding:2px 8px; border-radius:5px;
+  background:rgba(255,255,255,.10);
+  cursor:grab; user-select:none;
+  transition:background .14s,color .14s;
+}
+.shelf-tag:hover{ background:rgba(255,255,255,.22); color:#fff }
+.shelf-tag:active{ cursor:grabbing }
+.shelf-tag .sg{ font-size:11px; letter-spacing:-2px; opacity:.65; line-height:.5 }
+.ripiano.dragging .shelf-tag{ background:rgba(133,178,58,.55); color:#fff }
+/* vecchio rip-tag (non più nel DOM): rule di sicurezza */
+.rip-tag{display:none}
+
+/* VASCHETTA: tray fisica con terra e germogli dentro */
+.v{
+  flex:1 0 80px; max-width:122px;
+  border-radius:7px 7px 4px 4px;
+  min-height:120px;
+  position:relative; overflow:visible;
+  transition:transform .15s ease, box-shadow .15s ease;
+}
+.v.tray{
+  background:#FCFAF2;
+  border:1px solid rgba(34,32,26,.22);
+  display:flex; flex-direction:column; overflow:hidden;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.75),
+    inset 0 -1px 0 rgba(0,0,0,.07),
+    0 2px 0 rgba(0,0,0,.10),
+    0 3px 4px -2px rgba(0,0,0,.18);
+}
+.v.tray:hover{
+  transform:translateY(-3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.75),
+    0 9px 16px -6px rgba(0,0,0,.38),
+    0 4px 6px -3px rgba(0,0,0,.22);
+}
+.v.tray:active{ transform:translateY(-1px) }
+.v.empty{
+  border:1.5px dashed rgba(34,32,26,.22);
+  background:rgba(255,255,255,.20);
+  display:grid; place-items:center;
+}
+.v.empty:hover{ border-color:var(--green); background:rgba(255,255,255,.55) }
+.v.empty b{ font-family:'Fraunces',serif; font-size:22px; color:rgba(34,32,26,.32); font-weight:400 }
+
+/* TRAY-BODY: area visiva con cielo + terra + germogli */
+.tray-body{
+  position:relative; height:62px;
+  background:linear-gradient(180deg, #F0F5E5 0%, #E2EAD3 50%, #D6DEC4 100%);
+  border-bottom:1px solid rgba(34,32,26,.10);
+  overflow:hidden;
+}
+.tray-body svg{ position:absolute; inset:0; width:100%; height:100%; display:block }
+.tray-rim{
+  position:absolute; left:0; right:0; top:0; height:3px;
+  background:linear-gradient(180deg, rgba(255,255,255,.65), rgba(0,0,0,.05));
+  pointer-events:none;
+}
+.v.over-t .tray-body{ background:linear-gradient(180deg, #F8E8D8 0%, #E6CEB0 100%) }
+
+/* TRAY-LABEL: etichetta in basso con nome + giorno + countdown */
+.tray-label{
+  flex:1; padding:5px 7px 6px;
+  display:flex; flex-direction:column; gap:3px;
+  background:#FCFAF2;
+}
+.tray-label .vn{
+  font-size:10px; font-weight:700; line-height:1.18; color:var(--ink);
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  min-height:23px;
+}
+.tray-label .row2{
+  margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:4px;
+}
+.tray-label .vage{font-family:'Fraunces',serif;font-size:14px;font-weight:600;color:var(--ink);line-height:1}
+.tray-label .vage small{font-family:'Hanken Grotesk',sans-serif;font-size:8.5px;color:var(--ink-faint);font-weight:600;margin-left:1px}
+.tray-label .cd{font-size:8.5px;font-weight:800;letter-spacing:.02em;padding:2px 5px;border-radius:999px;white-space:nowrap}
+.tray-label .cd.go{background:var(--green-bright);color:#1c2e0c}
+.tray-label .cd.wait{background:var(--paper-2);color:var(--ink-soft)}
+.tray-label .cd.over{background:var(--clay);color:#fff}
+
+/* group dot in angolo */
+.v .gdot{
+  position:absolute; top:5px; right:5px;
+  width:9px; height:9px; border-radius:50%;
+  border:1.5px solid #FCFAF2;
+  box-shadow:0 1px 1px rgba(0,0,0,.22);
+  z-index:2;
+}
+
+/* pulse per i pronti (rifatto con le nuove ombre) */
+.v.tray.ready{ animation:pulseGo 2.4s ease-in-out infinite }
+@keyframes pulseGo{
+  0%,100%{ box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 2px 0 rgba(0,0,0,.10),0 3px 4px -2px rgba(0,0,0,.18),0 0 0 0 rgba(133,178,58,0) }
+  50%   { box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 2px 0 rgba(0,0,0,.10),0 3px 4px -2px rgba(0,0,0,.18),0 0 0 4px rgba(133,178,58,.38) }
+}
+
+/* mini-tray nel modale dettaglio (sostituisce il singolo sprout) */
+.detail-tray{
+  width:200px; height:108px;
+  border-radius:7px 7px 4px 4px;
+  background:#FCFAF2;
+  border:1px solid rgba(34,32,26,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 3px 6px -2px rgba(0,0,0,.22);
+  overflow:hidden; position:relative;
+}
+.detail-tray .tray-body{ height:100% }
+.detail-spr{display:flex;justify-content:center;padding:6px 0 14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="mark">MG</div>
+      <div>
+        <h1>Mini<em>Agricola</em></h1>
+        <p>Simulatore · Ciclo Continuo</p>
+      </div>
+    </div>
+    <div class="head-right">
+      <div class="seg" id="viewSeg">
+        <button id="viewOp" class="on">Vista operativa</button>
+        <button id="viewAn">Analisi dettagliata</button>
+      </div>
+      <div class="ver" id="verTag">v1.02.00</div>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="day-block">
+      <div class="day-num"><span>Giorno</span><b id="dayNum">1</b></div>
+      <div>
+        <div class="day-date" id="dayDate">—</div>
+        <div class="stepper" style="margin-top:5px">
+          <button class="btn sm" id="dayWeekBack" title="Indietro di 7 giorni">−7 gg</button>
+          <button class="btn step" id="dayBack" title="Giorno precedente">‹</button>
+          <button class="btn step primary" id="dayFwd" title="Avanza un giorno">›</button>
+          <button class="btn sm" id="dayWeek" title="Avanza 7 giorni">+7 gg</button>
+        </div>
+      </div>
+    </div>
+    <div class="ctl-sep"></div>
+    <div class="field">
+      <label>Modalità tempo</label>
+      <div class="seg" id="timeSeg" style="margin-top:1px">
+        <button id="tmSim" class="on"><span class="sdot"></span>Simulazione</button>
+        <button id="tmReal"><span class="sdot"></span>Reale</button>
+      </div>
+    </div>
+    <div class="ctl-sep"></div>
+    <div class="field">
+      <label>Data d'inizio</label>
+      <input type="date" id="startDate">
+    </div>
+    <div class="spacer"></div>
+    <button class="btn primary" id="btnRotRegime" title="Riempie il rack con vassoi a fasi diverse — raccolta subito attiva">⟳ Rotazione a regime</button>
+    <button class="btn" id="btnRotAvanti" title="Semina scaglionata nei giorni futuri — simula l'avvio da serra vuota">↗ Rotazione da vuoto</button>
+    <button class="btn" id="btnConfig">Configura rack</button>
+    <button class="btn ghost" id="btnReset">Azzera</button>
+  </div>
+
+  <div class="main" id="mainOp">
+    <div class="rack" id="rack"></div>
+
+    <aside class="aside">
+      <div class="card">
+        <h4>Oggi <span id="todayPos"></span></h4>
+        <div class="today-date" id="todayDate">—</div>
+        <div class="stat-row">
+          <div class="stat go"><div class="n" id="stReady">0</div><div class="l">Da raccogliere</div></div>
+          <div class="stat"><div class="n" id="stTom">0</div><div class="l">Pronti domani</div></div>
+          <div class="stat over"><div class="n" id="stOver">0</div><div class="l">Oltre raccolta</div></div>
+        </div>
+        <div class="harvest-list" id="harvestList"></div>
+      </div>
+
+      <div class="card">
+        <h4>Continuità raccolta</h4>
+        <div class="timeline" id="timeline"></div>
+        <div class="tl-legend">
+          <span><i class="swatch" style="background:var(--green)"></i>Raccolto</span>
+          <span><i class="swatch" style="background:var(--green);opacity:.5"></i>Previsto</span>
+          <span><i class="swatch tl-bar gap" style="height:9px"></i>Giorno vuoto</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>Fasi del vassoio</h4>
+        <div class="legend" id="legend"></div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="analisi"></div>
+
+  <footer>
+    <b>Regola d'oro</b> — un vassoio raccolto = un vassoio seminato. Il ciclo continuo funziona solo a semine sfalsate.
+    <br>Dati varietà: <b>Scheda Tecnica MP</b> · Golinucci Organic — 35 varietà · 4 fasce di velocità.
+  </footer>
+</div>
+
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+"use strict";
+const VERSION = "1.03.00";
+
+/* ============ GRUPPI ============ */
+const GROUPS = {
+  1:{nome:"Rapido",      range:"7–12 gg",  color:"#85B23A"},
+  2:{nome:"Medio-breve", range:"8–14 gg",  color:"#4C7A3F"},
+  3:{nome:"Medio",       range:"12–20 gg", color:"#5891AC"},
+  4:{nome:"Lento",       range:"18–35 gg", color:"#9B6BB0"}
+};
+
+/* ============ VARIETÀ — dati reali Scheda Tecnica MP (Golinucci) ============
+   b=[buioMin,buioMax]  germ=[germMin,germMax]  r=[rMin,rMax] (Microgreens giorni)
+   freq = frequenza di semina (gg)  ·  soak {ore,temp}  ·  diff difficoltà
+   stock: true = disponibile, false = non in stock                              */
+const VARIETIES = [
+  // Gruppo 1 — Rapido (semina ogni 2 gg)
+  {id:"rucola",      nome:"Rucola",                    short:"Rucola",          g:1,freq:2,b:[2,3],  germ:[2,4],  r:[7,12], diff:"Facile",       stock:true, soak:null, nota:"Mucillagginosa se bagnata — irrigare dal basso."},
+  {id:"rav-china",   nome:"Ravanello China Rose",      short:"Rav. China Rose", g:1,freq:2,b:[2,3],  germ:[3,5],  r:[7,10], diff:"Facile",       stock:true, soak:null, nota:""},
+  {id:"rav-vulcano", nome:"Ravanello Vulcano",         short:"Rav. Vulcano",    g:1,freq:2,b:[2,3],  germ:[3,5],  r:[7,10], diff:"Facile",       stock:true, soak:null, nota:""},
+  {id:"rav-nero",    nome:"Ravanello Nero",            short:"Rav. Nero",       g:1,freq:2,b:[2,3],  germ:[3,5],  r:[7,10], diff:"Facile",       stock:true, soak:null, nota:""},
+  {id:"rav-venom",   nome:"Ravanello Venom",           short:"Rav. Venom",      g:1,freq:2,b:[2,3],  germ:[3,5],  r:[7,10], diff:"Facile",       stock:true, soak:null, nota:""},
+  {id:"grano-sar",   nome:"Grano Saraceno",            short:"Grano Sar.",      g:1,freq:2,b:[2,3],  germ:[2,3],  r:[8,12], diff:"Facile",       stock:false,soak:{ore:"4–8 ore",temp:"Ambiente"}, nota:"Sciacquare bene dopo l'ammollo."},
+  // Gruppo 2 — Medio-breve (semina ogni 3 gg)
+  {id:"senape-b",    nome:"Senape Bianca",             short:"Senape Bianca",   g:2,freq:3,b:[3,4],  germ:[3,4],  r:[10,12],diff:"Facile",       stock:true, soak:null, nota:""},
+  {id:"senape-r",    nome:"Senape Rossa",              short:"Senape Rossa",    g:2,freq:3,b:[3,4],  germ:[3,4],  r:[10,12],diff:"Facile",       stock:true, soak:null, nota:""},
+  {id:"senape-rf",   nome:"Senape Rossa Frastagliata", short:"Senape R. Frast.",g:2,freq:3,b:[3,4],  germ:[3,4],  r:[10,12],diff:"Facile",       stock:true, soak:null, nota:""},
+  {id:"senape-v",    nome:"Senape Verde",              short:"Senape Verde",    g:2,freq:3,b:[3,4],  germ:[3,4],  r:[10,12],diff:"Facile",       stock:true, soak:null, nota:""},
+  {id:"cavolo-rosso",nome:"Cavolo Rosso",              short:"Cavolo Rosso",    g:2,freq:3,b:[3,5],  germ:[3,5],  r:[8,12], diff:"Facile",       stock:true, soak:null, nota:""},
+  {id:"cavolo-rosa", nome:"Cavolo Rosa",               short:"Cavolo Rosa",     g:2,freq:3,b:[4,5],  germ:[4,5],  r:[8,12], diff:"Facile",       stock:true, soak:null, nota:""},
+  {id:"cavolo-nero", nome:"Cavolo Nero",               short:"Cavolo Nero",     g:2,freq:3,b:[4,5],  germ:[4,5],  r:[10,14],diff:"Facile",       stock:true, soak:null, nota:""},
+  {id:"cavolo-rapa", nome:"Cavolo Rapa Rosso",         short:"Cavolo Rapa",     g:2,freq:3,b:[4,5],  germ:[4,5],  r:[8,10], diff:"Facile",       stock:true, soak:null, nota:""},
+  {id:"crescione",   nome:"Crescione",                 short:"Crescione",       g:2,freq:3,b:[3,5],  germ:[3,5],  r:[10,14],diff:"Facile",       stock:true, soak:null, nota:""},
+  {id:"lenticchia",  nome:"Lenticchia",                short:"Lenticchia",      g:2,freq:3,b:[3,5],  germ:[4,5],  r:[8,12], diff:"Facile",       stock:true, soak:{ore:"6–8 ore",temp:"Freddo"},  nota:"Crescita veloce e uniforme."},
+  {id:"cece",        nome:"Cece",                      short:"Cece",            g:2,freq:3,b:[2,3],  germ:[2,4],  r:[10,14],diff:"Facile",       stock:false,soak:{ore:"8–12 ore",temp:"Ambiente"},nota:"Consumare giovani — tendono ad ammuffire."},
+  {id:"pisello",     nome:"Pisello Verde",             short:"Pisello Verde",   g:2,freq:3,b:[3,4],  germ:[4,5],  r:[10,14],diff:"Facile",       stock:true, soak:{ore:"6–8 ore",temp:"Freddo"},  nota:"Semi grandi — ammollo necessario."},
+  {id:"grano",       nome:"Grano",                     short:"Grano",           g:2,freq:3,b:[4,6],  germ:[4,6],  r:[10,14],diff:"Facile",       stock:true, soak:{ore:"10–12 ore",temp:"Freddo"},nota:""},
+  // Gruppo 3 — Medio (semina ogni 4–6 gg)
+  {id:"cipolla",     nome:"Cipolla",                   short:"Cipolla",         g:3,freq:4,b:[0,0],  germ:[5,7],  r:[12,15],diff:"Difficile",    stock:true, soak:{ore:"5–6 ore",temp:"Freddo"},  nota:"Dopo l'ammollo: 2–3 giorni in frigo prima di seminare."},
+  {id:"porro",       nome:"Porro",                     short:"Porro",           g:3,freq:4,b:[0,0],  germ:[5,7],  r:[12,15],diff:"Difficile",    stock:true, soak:{ore:"5–6 ore",temp:"Freddo"},  nota:"Dopo l'ammollo: 2–3 giorni in frigo prima di seminare."},
+  {id:"nasturzio",   nome:"Nasturzio Verde Alaska",    short:"Nasturzio",       g:3,freq:4,b:[5,8],  germ:[5,8],  r:[13,16],diff:"Facile",       stock:true, soak:{ore:"6–8 ore",temp:"Tiepido"},nota:"Semi grandi — l'ammollo migliora l'uniformità."},
+  {id:"bieta-rossa", nome:"Bieta Rossa (Bull's Blood)",short:"Bieta Rossa",     g:3,freq:5,b:[5,6],  germ:[4,6],  r:[15,18],diff:"Facile",       stock:true, soak:{ore:"6–8 ore",temp:"Caldo"},   nota:"L'ammollo migliora la germogliazione."},
+  {id:"bieta-gialla",nome:"Bieta Gialla",              short:"Bieta Gialla",    g:3,freq:5,b:[5,6],  germ:[4,6],  r:[15,18],diff:"Facile",       stock:true, soak:{ore:"6–8 ore",temp:"Caldo"},   nota:"L'ammollo migliora la germogliazione."},
+  {id:"borragine",   nome:"Borragine",                 short:"Borragine",       g:3,freq:5,b:[6,8],  germ:[6,8],  r:[15,20],diff:"Medio",        stock:true, soak:null, nota:"Fiori eduli in 60–70 giorni."},
+  {id:"carota",      nome:"Carota",                    short:"Carota",          g:3,freq:5,b:[6,7],  germ:[6,7],  r:[15,20],diff:"Difficile",    stock:true, soak:null, nota:"Crescita lenta — umidità costante."},
+  {id:"malva",       nome:"Malva",                     short:"Malva",           g:3,freq:6,b:[0,0],  germ:[10,12],r:[18,20],diff:"Medio",        stock:true, soak:null, nota:"Fiore in 55 giorni."},
+  {id:"tarassaco",   nome:"Tarassaco",                 short:"Tarassaco",       g:3,freq:6,b:[0,0],  germ:[10,12],r:[18,20],diff:"Medio",        stock:true, soak:null, nota:"Vernalizzazione: semi in frigo per i primi 10 giorni."},
+  // Gruppo 4 — Lento (semina ogni 7–10 gg)
+  {id:"basilico-v",  nome:"Basilico Verde",            short:"Basilico Verde",  g:4,freq:7,b:[3,5],  germ:[4,5],  r:[18,25],diff:"Medio-Facile", stock:true, soak:null, nota:"Sensibile all'eccesso di umidità."},
+  {id:"basilico-l",  nome:"Basilico Limone",           short:"Basilico Limone", g:4,freq:7,b:[3,5],  germ:[4,6],  r:[18,25],diff:"Medio-Facile", stock:true, soak:null, nota:""},
+  {id:"basilico-t",  nome:"Basilico Thailandese",      short:"Basilico Thai",   g:4,freq:7,b:[3,5],  germ:[4,6],  r:[18,25],diff:"Medio-Facile", stock:true, soak:null, nota:""},
+  {id:"dark-opal",   nome:"Rosso Dark Opal",           short:"Rosso Dark Opal", g:4,freq:7,b:[3,5],  germ:[4,6],  r:[20,28],diff:"Medio-Facile", stock:false,soak:null, nota:"Crescita leggermente più lenta del basilico verde."},
+  {id:"acetosa",     nome:"Acetosa Rossa",             short:"Acetosa Rossa",   g:4,freq:7,b:[8,10], germ:[8,10], r:[25,27],diff:"Medio",        stock:true, soak:null, nota:""},
+  {id:"prezzemolo",  nome:"Prezzemolo",                short:"Prezzemolo",      g:4,freq:7,b:[6,8],  germ:[6,8],  r:[24,30],diff:"Difficile",    stock:true, soak:{ore:"5–6 ore",temp:"Freddo"},  nota:"Germinazione lenta — pre-ammollo consigliato."},
+  {id:"sedano",      nome:"Sedano",                    short:"Sedano",          g:4,freq:10,b:[12,15],germ:[12,15],r:[25,35],diff:"Difficile",   stock:true, soak:null, nota:"Semi piccoli — non coprire con substrato."}
+];
+const VById = {}; VARIETIES.forEach(v=>VById[v.id]=v);
+
+/* ============ FASI ============ */
+const PHASES = {
+  ammollo:{lbl:"Ammollo",       short:"Amm.", color:"#5891AC", desc:"Semi a bagno, il giorno prima della semina."},
+  buio:   {lbl:"Buio",          short:"Buio", color:"#3B362E", desc:"Vassoio coperto al buio — radicazione e germinazione."},
+  germ:   {lbl:"Germogliazione",short:"Germ.",color:"#C8993B", desc:"Fase iniziale delle varietà seminate scoperte (Buio = 0)."},
+  luce:   {lbl:"Luce",          short:"Luce", color:"#4C7A3F", desc:"Vassoio scoperto sotto luce — sviluppo delle foglie."},
+  pronto: {lbl:"Pronto",        short:"★",    color:"#85B23A", desc:"Dentro la finestra di raccolta — raccogliere ora."},
+  oltre:  {lbl:"Oltre raccolta",short:"Oltre",color:"#BC5839", desc:"Finestra di raccolta superata — qualità in calo."}
+};
+const PHASE_ORDER = ["ammollo","buio","germ","luce","pronto","oltre"];
+const SOAK_TEMP = {
+  Freddo:  {desc:"acqua fredda di frigorifero", chip:"#5891AC"},
+  Tiepido: {desc:"acqua tiepida ~20–25 °C",     chip:"#C8993B"},
+  Caldo:   {desc:"acqua calda ~35–45 °C",       chip:"#BC5839"},
+  Ambiente:{desc:"acqua a temperatura ambiente",chip:"#6E6755"}
+};
+
+// confine fase iniziale → luce
+function earlyBound(v){
+  let e;
+  if(v.b[1] > 0) e = Math.round((v.b[0]+v.b[1])/2);          // dura del buio
+  else            e = Math.round((v.germ[0]+v.germ[1])/2);    // dura germogliazione (no buio)
+  return Math.max(1, Math.min(e, v.r[0]-1));
+}
+function earlyPhaseKey(v){ return v.b[1] > 0 ? "buio" : "germ"; }
+function phaseOf(v, age){
+  if(age < 0)       return "ammollo";
+  if(age >= v.r[1]) return "oltre";
+  if(age >= v.r[0]) return "pronto";
+  return age < earlyBound(v) ? earlyPhaseKey(v) : "luce";
+}
+function phaseStartAge(v, key){
+  if(key==="ammollo") return -1;
+  if(key==="buio" || key==="germ") return 0;
+  if(key==="luce")   return earlyBound(v);
+  if(key==="pronto") return v.r[0];
+  if(key==="oltre")  return v.r[1];
+  return 0;
+}
+
+/* ============ STATO ============ */
+const SKEY = "miniagricola_sim_v2";
+let state = null;
+
+function defaultState(){
+  const today = new Date(); today.setHours(0,0,0,0);
+  return {
+    v:2,
+    startDate: today.toISOString().slice(0,10),
+    day:1,
+    scaffali:3, ripiani:6, vasch:12,
+    rack:[],
+    log:{}, counter:1
+  };
+}
+function buildRack(s){
+  s.rack = [];
+  for(let a=0;a<s.scaffali;a++){
+    const sc=[];
+    for(let r=0;r<s.ripiani;r++){
+      const rip=[]; for(let v=0;v<s.vasch;v++) rip.push(null);
+      sc.push(rip);
+    }
+    s.rack.push(sc);
+  }
+}
+function save(){ try{ localStorage.setItem(SKEY, JSON.stringify(state)); }catch(e){} }
+function load(){
+  try{ const raw=localStorage.getItem(SKEY); if(raw){ const p=JSON.parse(raw); if(p&&p.rack&&p.v===2) return p; } }catch(e){}
+  return null;
+}
+
+/* ============ DATE ============ */
+function simDateObj(d){
+  const base=new Date(state.startDate+"T00:00:00");
+  base.setDate(base.getDate()+(d-1));
+  return base;
+}
+function fmtDate(o, withYear){
+  const opt={weekday:"short",day:"numeric",month:"short"};
+  if(withYear) opt.year="numeric";
+  return o.toLocaleDateString("it-IT",opt);
+}
+// giorno reale = giorni trascorsi dalla data d'inizio (1-based)
+function realDay(){
+  const base=new Date(state.startDate+"T00:00:00");
+  const today=new Date(); today.setHours(0,0,0,0);
+  return Math.max(1, Math.floor((today-base)/86400000)+1);
+}
+// giorno effettivo: reale se modalità "real", altrimenti il giorno simulato
+function currentDay(){ return state.timeMode==="real" ? realDay() : state.day; }
+
+/* ============ HELPERS RACK ============ */
+function eachTray(fn){
+  state.rack.forEach((sc,a)=>sc.forEach((rip,r)=>rip.forEach((t,v)=>{ if(t) fn(t,a,r,v); })));
+}
+function freeSlots(){
+  const out=[];
+  state.rack.forEach((sc,a)=>sc.forEach((rip,r)=>rip.forEach((t,v)=>{ if(!t) out.push([a,r,v]); })));
+  return out;
+}
+function ageOf(t){ return currentDay() - t.sownDay; }
+function harvestDay(t){ return t.sownDay + VById[t.varietyId].r[0]; }
+function posLabel(a,r,v){ return String.fromCharCode(65+a)+"·R"+(r+1)+"·v"+(v+1); }
+
+/* ============ AZIONI ============ */
+function advanceDay(n){
+  if(state.timeMode==="real") return;        // in modalità reale il tempo non si muove a mano
+  state.day=Math.max(1,state.day+n); save(); render();
+}
+function seedTray(a,r,v,varId){
+  const vv=VById[varId];
+  state.rack[a][r][v]={ tid:state.counter++, varietyId:varId, sownDay: vv.soak ? currentDay()+1 : currentDay() };
+  save();
+}
+function harvestTray(a,r,v){
+  const t=state.rack[a][r][v]; if(!t) return;
+  const vv=VById[t.varietyId], d=currentDay();
+  if(!state.log[d]) state.log[d]=[];
+  state.log[d].push({id:vv.id,nome:vv.nome,g:vv.g});
+  state.rack[a][r][v]=null;
+  save(); closeModal(); render();
+  toast("Raccolto <b>"+vv.nome+"</b>. Regola d'oro: rissemina lo slot.", [
+    {label:"↻ Rissemina "+vv.short, fn:()=>{ seedTray(a,r,v,vv.id); render(); toast("Riseminato <b>"+vv.nome+"</b>."); }}
+  ]);
+}
+function setPhase(a,r,v,key){
+  const t=state.rack[a][r][v]; if(!t) return;
+  t.sownDay = currentDay() - phaseStartAge(VById[t.varietyId], key);
+  save(); render(); openTrayModal(a,r,v);
+}
+function clearTray(a,r,v){ state.rack[a][r][v]=null; save(); closeModal(); render(); }
+
+// scambio di due ripiani (col loro contenuto) — drag & drop
+function swapRipiani(a1,r1,a2,r2){
+  if(a1===a2 && r1===r2) return;
+  const tmp=state.rack[a1][r1];
+  state.rack[a1][r1]=state.rack[a2][r2];
+  state.rack[a2][r2]=tmp;
+  save(); render();
+  toast("Ripiano "+String.fromCharCode(65+a1)+"·R"+(r1+1)+" ⇄ "+String.fromCharCode(65+a2)+"·R"+(r2+1)+" scambiati.");
+}
+
+function runRotation(varId, count, mode){
+  const vv=VById[varId], free=freeSlots();
+  if(free.length===0){ toast("Nessuno slot libero nel rack.", null, true); return; }
+  const n=Math.min(count, free.length);
+  const fwd = mode==="avanti";
+  const today=currentDay();
+  for(let i=0;i<n;i++){
+    const [a,r,v]=free[i];
+    // a regime: retrodata (oggi - i*freq) → rack già pieno, raccolta subito
+    // da vuoto: post-data (oggi + i*freq) → semina scaglionata nei giorni futuri
+    const sownDay = fwd ? today + i*vv.freq : today - i*vv.freq;
+    state.rack[a][r][v]={ tid:state.counter++, varietyId:varId, sownDay:sownDay };
+  }
+  save(); closeModal(); render();
+  let msg = fwd
+    ? "Rotazione da vuoto: <b>"+n+" vassoi</b> di "+vv.nome+" seminati ogni "+vv.freq+" gg. Avanza i giorni per vederli crescere."
+    : "Rotazione a regime: <b>"+n+" vassoi</b> di "+vv.nome+" a fasi diverse, sfalsati ogni "+vv.freq+" gg.";
+  if(n<count) msg+=" (slot liberi insufficienti per "+count+")";
+  toast(msg);
+}
+
+/* ============ RENDER ============ */
+const collapsed = new Set();
+let viewMode = "operativa";   // "operativa" | "analisi"
+let dragSrc = null;           // ripiano in fase di trascinamento
+
+function render(){
+  renderControls();
+  const opEl=document.getElementById("mainOp"), anEl=document.getElementById("analisi");
+  if(viewMode==="analisi"){
+    opEl.style.display="none";
+    anEl.style.display="flex";
+    renderAnalisi();
+  }else{
+    opEl.style.display="grid";
+    anEl.style.display="none";
+    renderRack(); renderToday(); renderTimeline(); renderLegend();
+  }
+}
+
+function renderControls(){
+  const d=currentDay(), real=state.timeMode==="real";
+  document.getElementById("dayNum").textContent=d;
+  document.getElementById("dayDate").textContent=fmtDate(simDateObj(d));
+  document.getElementById("startDate").value=state.startDate;
+  // steppers disattivati in modalità reale
+  ["dayBack","dayFwd","dayWeek","dayWeekBack"].forEach(id=>{
+    document.getElementById(id).disabled=real;
+  });
+  // stato segmenti
+  document.getElementById("tmSim").classList.toggle("on",!real);
+  document.getElementById("tmReal").classList.toggle("on",real);
+  document.getElementById("tmReal").classList.toggle("acc",real);
+  document.getElementById("viewOp").classList.toggle("on",viewMode==="operativa");
+  document.getElementById("viewAn").classList.toggle("on",viewMode==="analisi");
+  document.getElementById("viewAn").classList.toggle("acc",viewMode==="analisi");
+}
+
+function sproutSVG(phaseKey, growth, big){
+  const W = big?54:46, H = big?64:54;
+  if(phaseKey==="ammollo"){
+    return '<svg width="'+W+'" height="'+H+'" viewBox="0 0 44 52"><ellipse cx="22" cy="40" rx="17" ry="7" fill="#5891AC" opacity="0.32"/><circle cx="15" cy="37" r="2.6" fill="#5891AC"/><circle cx="27" cy="42" r="2.2" fill="#5891AC"/><circle cx="22" cy="33" r="1.9" fill="#5891AC"/></svg>';
+  }
+  const g=Math.max(0.12,Math.min(1,growth));
+  const stem=8+g*30, topY=44-stem, leaf=5+g*10;
+  const soil = phaseKey==="buio" ? "#3B362E" : "#5a4a36";
+  const stemCol = phaseKey==="buio" ? "#6f6a55" : (phaseKey==="oltre" ? "#9c8a3c" : "#4C7A3F");
+  const leafCol = phaseKey==="buio" ? "#8a8463" : phaseKey==="germ" ? "#9DBE52"
+                 : phaseKey==="oltre" ? "#a89640" : phaseKey==="pronto" ? "#85B23A" : "#5C9440";
+  return '<svg width="'+W+'" height="'+H+'" viewBox="0 0 44 52">'+
+    '<rect x="6" y="42" width="32" height="8" rx="3" fill="'+soil+'"/>'+
+    '<line x1="22" y1="44" x2="22" y2="'+topY+'" stroke="'+stemCol+'" stroke-width="2.6" stroke-linecap="round"/>'+
+    '<ellipse cx="'+(22-leaf*0.6)+'" cy="'+(topY+leaf*0.45)+'" rx="'+leaf+'" ry="'+(leaf*0.6)+'" fill="'+leafCol+'" transform="rotate(-32 '+(22-leaf*0.6)+' '+(topY+leaf*0.45)+')"/>'+
+    '<ellipse cx="'+(22+leaf*0.6)+'" cy="'+(topY+leaf*0.45)+'" rx="'+leaf+'" ry="'+(leaf*0.6)+'" fill="'+leafCol+'" transform="rotate(32 '+(22+leaf*0.6)+' '+(topY+leaf*0.45)+')"/>'+
+    '</svg>';
+}
+
+/* traySVG — visualizzazione del contenuto della vaschetta (viewBox 100×75)
+   Approccio: terra + bosco di steli a densità/altezza variabile per fase.
+   Niente foglie dettagliate: a 80px di tile non leggerebbero.            */
+function traySVG(ph, growth){
+  const g = Math.max(0, Math.min(1, growth));
+
+  // AMMOLLO — vaschetta piena d'acqua con i semi a bagno
+  if(ph==="ammollo"){
+    const seeds=[[10,55],[20,58],[30,55],[40,58],[50,55],[60,58],[70,55],[80,58],[90,55],
+                 [15,62],[35,62],[55,62],[75,62],[85,65],[25,65],[45,65],[65,65]];
+    let dots=""; seeds.forEach(p=>dots+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="1.2" fill="#231a10"/>');
+    return '<svg viewBox="0 0 100 75" preserveAspectRatio="xMidYMax slice">'+
+      '<rect x="0" y="42" width="100" height="33" fill="#5891AC"/>'+
+      '<path d="M0 46 Q 25 43 50 46 T 100 46" stroke="#86B6CC" stroke-width="0.9" fill="none" opacity="0.7"/>'+
+      '<path d="M0 51 Q 25 48 50 51 T 100 51" stroke="#86B6CC" stroke-width="0.7" fill="none" opacity="0.5"/>'+
+      dots+'</svg>';
+  }
+
+  // BUIO — vaschetta coperta, tutto in penombra
+  if(ph==="buio"){
+    return '<svg viewBox="0 0 100 75" preserveAspectRatio="xMidYMax slice">'+
+      '<rect x="0" y="0" width="100" height="75" fill="#231c14"/>'+
+      '<rect x="0" y="58" width="100" height="17" fill="#3a2d1f"/>'+
+      // semini che spuntano sotto la copertura
+      [10,22,34,46,58,70,82,94].map(x=>'<circle cx="'+x+'" cy="61" r="1" fill="#5a4530"/>').join('')+
+      // bordo della copertura in alto
+      '<rect x="0" y="0" width="100" height="3" fill="#100c08"/>'+
+      '<line x1="0" y1="3" x2="100" y2="3" stroke="#382c1f" stroke-width="0.5"/>'+
+    '</svg>';
+  }
+
+  // GERM / LUCE / PRONTO / OLTRE — terra + steli che crescono
+  // parametri altezza per fase: [base, scala*g]
+  const H={ germ:[2.5,4], luce:[7,18], pronto:[20,12], oltre:[22,8] };
+  const C={ germ:{s:"#7A9942",l:"#A8C963"},
+            luce:{s:"#4C7A3F",l:"#78A847"},
+            pronto:{s:"#3F6E2A",l:"#85B23A"},
+            oltre:{s:"#736730",l:"#A8973E"} };
+  const [bH,sH]=H[ph]||H.luce;
+  const c=C[ph]||C.luce;
+  const hMax = bH + sH*g;
+
+  // 14 steli equispaziati con piccola variazione di altezza
+  const soilTop = 58;
+  let stems="";
+  for(let i=0;i<14;i++){
+    const x = 4 + i*7;
+    const jit = ((i*37)%5)-2;            // jitter pseudo-deterministico -2..+2
+    const h = Math.max(1.2, hMax + jit*0.6);
+    const top = soilTop - h;
+    stems += '<line x1="'+x+'" y1="'+soilTop+'" x2="'+x+'" y2="'+top+'" stroke="'+c.s+'" stroke-width="1.4" stroke-linecap="round"/>';
+    // cotiledoni/foglioline in cima — semplice cerchietto per affidabilità a piccola scala
+    if(ph==="germ"){
+      stems += '<circle cx="'+x+'" cy="'+top+'" r="1.3" fill="'+c.l+'"/>';
+    } else {
+      const r = 1.4 + g*1.2;
+      stems += '<circle cx="'+(x-r*0.45)+'" cy="'+top+'" r="'+r+'" fill="'+c.l+'"/>';
+      stems += '<circle cx="'+(x+r*0.45)+'" cy="'+top+'" r="'+r+'" fill="'+c.l+'"/>';
+    }
+  }
+  return '<svg viewBox="0 0 100 75" preserveAspectRatio="xMidYMax slice">'+
+    // terra
+    '<rect x="0" y="58" width="100" height="17" fill="#3d2e1f"/>'+
+    // venatura della terra
+    '<rect x="0" y="58" width="100" height="1.5" fill="#5a4530" opacity="0.65"/>'+
+    '<rect x="0" y="64" width="100" height="0.7" fill="#2a1f14" opacity="0.5"/>'+
+    stems+
+  '</svg>';
+}
+
+function renderRack(){
+  const rack=document.getElementById("rack");
+  rack.innerHTML="";
+  let occTot=0,total=0;
+  eachTray(()=>occTot++);
+  state.rack.forEach(sc=>sc.forEach(rip=>rip.forEach(()=>total++)));
+
+  if(occTot===0){
+    const banner=document.createElement("div");
+    banner.className="rack-empty";
+    banner.innerHTML='<h3>Rack vuoto — '+state.scaffali+' scaffali · '+total+' vaschette</h3>'+
+      '<p>Clicca una vaschetta per seminarla, oppure usa una <b>rotazione automatica</b>: "a regime" riempie subito il rack con vassoi a fasi diverse, "da vuoto" semina scaglionato nei giorni futuri.</p>'+
+      '<div style="display:flex;gap:9px;justify-content:center;flex-wrap:wrap">'+
+        '<button class="btn primary" onclick="openRotationModal(\'regime\')">⟳ Rotazione a regime</button>'+
+        '<button class="btn" onclick="openRotationModal(\'avanti\')">↗ Rotazione da vuoto</button>'+
+      '</div>';
+    rack.appendChild(banner);
+  }
+
+  state.rack.forEach((sc,a)=>{
+    let occ=0; sc.forEach(rip=>rip.forEach(t=>{ if(t)occ++; }));
+    const cap=sc.length*state.vasch;
+    const sec=document.createElement("div");
+    sec.className="scaffale"+(collapsed.has(a)?" collapsed":"");
+    const head=document.createElement("div");
+    head.className="scaffale-head";
+    head.innerHTML='<div class="sc-badge">'+String.fromCharCode(65+a)+'</div>'+
+      '<div><h3>Scaffale '+String.fromCharCode(65+a)+'</h3>'+
+      '<div class="meta">'+sc.length+' ripiani · '+state.vasch+' vaschette ciascuno</div></div>'+
+      '<div class="sc-occ"><span class="meta">'+occ+'/'+cap+'</span>'+
+      '<div class="occ-bar"><i style="width:'+(cap?Math.round(occ/cap*100):0)+'%"></i></div>'+
+      '<span class="chev">▼</span></div>';
+    head.onclick=()=>{ if(collapsed.has(a)) collapsed.delete(a); else collapsed.add(a); renderRack(); };
+    sec.appendChild(head);
+
+    const body=document.createElement("div");
+    body.className="ripiani";
+    sc.forEach((rip,r)=>{
+      const row=document.createElement("div");
+      row.className="ripiano";
+      row.dataset.a=a; row.dataset.r=r;
+
+      // strip dei trays (sopra)
+      const strip=document.createElement("div");
+      strip.className="vaschette";
+      rip.forEach((t,v)=>{ strip.appendChild(buildTile(t,a,r,v)); });
+
+      // mensola (sotto) con etichetta-maniglia
+      const board=document.createElement("div");
+      board.className="shelf-board";
+      const tag=document.createElement("div");
+      tag.className="shelf-tag";
+      tag.setAttribute("draggable","true");
+      tag.title="Trascina per spostare il ripiano con tutte le sue vaschette";
+      tag.innerHTML='<span class="sg">⠿</span>RIP '+(r+1);
+      tag.addEventListener("dragstart",e=>{
+        dragSrc={a:a,r:r};
+        row.classList.add("dragging");
+        e.dataTransfer.effectAllowed="move";
+        try{ e.dataTransfer.setData("text/plain","rip"); }catch(_){}
+      });
+      tag.addEventListener("dragend",()=>{
+        row.classList.remove("dragging");
+        document.querySelectorAll(".ripiano.drop-ok").forEach(el=>el.classList.remove("drop-ok"));
+        dragSrc=null;
+      });
+      row.addEventListener("dragover",e=>{
+        if(!dragSrc) return;
+        e.preventDefault(); e.dataTransfer.dropEffect="move";
+        if(!(dragSrc.a===a && dragSrc.r===r)) row.classList.add("drop-ok");
+      });
+      row.addEventListener("dragleave",()=>row.classList.remove("drop-ok"));
+      row.addEventListener("drop",e=>{
+        e.preventDefault();
+        row.classList.remove("drop-ok");
+        if(dragSrc) swapRipiani(dragSrc.a,dragSrc.r,a,r);
+      });
+      board.appendChild(tag);
+
+      row.appendChild(strip);
+      row.appendChild(board);
+      body.appendChild(row);
+    });
+    sec.appendChild(body);
+    rack.appendChild(sec);
+  });
+}
+
+function buildTile(t,a,r,v){
+  const el=document.createElement("div");
+  if(!t){
+    el.className="v empty";
+    el.innerHTML='<b>+</b>';
+    el.title="Slot libero — clicca per seminare";
+    el.onclick=()=>openSeedModal(a,r,v);
+    return el;
+  }
+  const vv=VById[t.varietyId], age=ageOf(t), ph=phaseOf(vv,age), pi=PHASES[ph];
+  const growth=Math.max(0,Math.min(1, age/vv.r[0]));
+  el.className="v tray"+(ph==="pronto"?" ready":"")+(ph==="oltre"?" over-t":"");
+  let cd;
+  if(ph==="oltre")        cd='<span class="cd over">+'+(age-vv.r[1])+'g</span>';
+  else if(ph==="pronto")  cd='<span class="cd go">★ ora</span>';
+  else                    cd='<span class="cd wait">−'+(vv.r[0]-age)+'g</span>';
+  const ageTxt = age<0 ? '<span class="vage"><small>ammollo</small></span>'
+                       : '<span class="vage">'+age+'<small>g</small></span>';
+  el.innerHTML=
+    '<div class="gdot" style="background:'+GROUPS[vv.g].color+'" title="Gruppo '+vv.g+'"></div>'+
+    '<div class="tray-body">'+traySVG(ph,growth)+'<div class="tray-rim"></div></div>'+
+    '<div class="tray-label">'+
+      '<div class="vn">'+vv.short+'</div>'+
+      '<div class="row2">'+ageTxt+cd+'</div>'+
+    '</div>';
+  el.title=vv.nome+" — "+pi.lbl+" · g"+age;
+  el.onclick=()=>openTrayModal(a,r,v);
+  return el;
+}
+
+function renderToday(){
+  const ready=[],over=[]; let tom=0;
+  eachTray((t,a,r,v)=>{
+    const vv=VById[t.varietyId], age=ageOf(t), ph=phaseOf(vv,age);
+    if(ph==="pronto") ready.push({vv,a,r,v,over:false});
+    if(ph==="oltre")  over.push({vv,a,r,v,over:true});
+    if(phaseOf(vv,age+1)==="pronto" && ph!=="pronto") tom++;
+  });
+  document.getElementById("todayDate").textContent=fmtDate(simDateObj(currentDay()),true);
+  document.getElementById("todayPos").textContent="Giorno "+currentDay();
+  document.getElementById("stReady").textContent=ready.length;
+  document.getElementById("stTom").textContent=tom;
+  document.getElementById("stOver").textContent=over.length;
+  const list=document.getElementById("harvestList");
+  list.innerHTML="";
+  const all=ready.concat(over);
+  if(!all.length){ list.innerHTML='<div class="muted">Nessun vassoio pronto oggi.</div>'; return; }
+  all.forEach(o=>{
+    const div=document.createElement("div");
+    div.className="hl-item"+(o.over?" over-i":"");
+    div.innerHTML='<span class="gd" style="background:'+GROUPS[o.vv.g].color+'"></span>'+
+      '<span>'+o.vv.short+(o.over?' <small style="color:var(--clay)">oltre</small>':'')+'</span>'+
+      '<span class="pos">'+posLabel(o.a,o.r,o.v)+'</span>';
+    div.onclick=()=>openTrayModal(o.a,o.r,o.v);
+    list.appendChild(div);
+  });
+}
+
+function renderTimeline(){
+  const today=currentDay();
+  const from=Math.max(1,today-6), to=today+12;
+  const actual={}; Object.keys(state.log).forEach(d=>{ actual[d]=state.log[d].length; });
+  const proj={}; eachTray(t=>{ const h=harvestDay(t); proj[h]=(proj[h]||0)+1; });
+  let maxV=1;
+  for(let d=from;d<=to;d++){
+    const val=d<today?(actual[d]||0):(d===today?Math.max(actual[d]||0,proj[d]||0):(proj[d]||0));
+    if(val>maxV) maxV=val;
+  }
+  const tl=document.getElementById("timeline"); tl.innerHTML="";
+  for(let d=from;d<=to;d++){
+    const isPast=d<today, isToday=d===today;
+    const val=isPast?(actual[d]||0):(isToday?Math.max(actual[d]||0,proj[d]||0):(proj[d]||0));
+    const h=val>0?Math.round(12+(val/maxV)*52):7;
+    const day=document.createElement("div"); day.className="tl-day";
+    const bar=document.createElement("div");
+    bar.className="tl-bar"+(val===0?" gap":"")+(!isPast&&!isToday?" proj":"")+(isToday?" today-bar":"");
+    bar.style.height=h+"px";
+    bar.title="Giorno "+d+" · "+fmtDate(simDateObj(d))+" — "+(val>0?(val+" vassoio/i"):"nessuna raccolta");
+    const lbl=document.createElement("div"); lbl.className="tl-lbl";
+    lbl.textContent=(d%2===0||isToday)?d:"";
+    day.appendChild(bar); day.appendChild(lbl); tl.appendChild(day);
+  }
+}
+
+function renderLegend(){
+  const lg=document.getElementById("legend"); lg.innerHTML="";
+  PHASE_ORDER.forEach(k=>{
+    const p=PHASES[k];
+    const row=document.createElement("div");
+    row.className="lrow";
+    row.innerHTML='<span class="lchip" style="background:'+p.color+'"></span>'+
+      '<span class="ltext">'+
+        '<span class="lname">'+p.lbl+'</span>'+
+        '<span class="ldesc">'+p.desc+'</span>'+
+      '</span>';
+    lg.appendChild(row);
+  });
+}
+
+/* ============ VISTA ANALISI DETTAGLIATA ============ */
+function trayPhaseSegments(vv, sownDay){
+  // segmenti [start,end,phaseKey] in giorni assoluti
+  const eb=earlyBound(vv), segs=[];
+  if(vv.soak) segs.push([sownDay-1, sownDay, "ammollo"]);
+  segs.push([sownDay, sownDay+eb, earlyPhaseKey(vv)]);
+  segs.push([sownDay+eb, sownDay+vv.r[0], "luce"]);
+  segs.push([sownDay+vv.r[0], sownDay+vv.r[1], "pronto"]);
+  segs.push([sownDay+vv.r[1], sownDay+vv.r[1]+3, "oltre"]); // coda visiva
+  return segs;
+}
+
+function renderAnalisi(){
+  const root=document.getElementById("analisi");
+  const today=currentDay();
+  const trays=[];
+  eachTray((t,a,r,v)=>{
+    const vv=VById[t.varietyId], age=today-t.sownDay;
+    trays.push({t,vv,a,r,v,age,ph:phaseOf(vv,age)});
+  });
+
+  if(trays.length===0){
+    root.innerHTML='<div class="an-card an-empty"><h3>Nessun vassoio nel rack</h3>'+
+      '<p>Torna alla vista operativa e semina qualche vaschetta o avvia una rotazione: l\'analisi dettagliata si popolerà da sola.</p></div>';
+    return;
+  }
+
+  // --- statistiche ---
+  let ready=0,over=0,tom=0,nextIn=null;
+  trays.forEach(o=>{
+    if(o.ph==="pronto") ready++;
+    if(o.ph==="oltre")  over++;
+    if(phaseOf(o.vv,o.age+1)==="pronto" && o.ph!=="pronto") tom++;
+    const toR=harvestDay(o.t)-today;
+    if(toR>0 && (nextIn===null||toR<nextIn)) nextIn=toR;
+  });
+
+  // --- dati continuità ---
+  const actual={}; Object.keys(state.log).forEach(d=>{ actual[+d]=state.log[d].length; });
+  const proj={};   trays.forEach(o=>{ const h=harvestDay(o.t); proj[h]=(proj[h]||0)+1; });
+  let maxHD=today+14;
+  trays.forEach(o=>{ const h=harvestDay(o.t); if(h>maxHD) maxHD=h; });
+  maxHD=Math.min(maxHD,today+45);
+
+  // grafico a barre: da today-7 a maxHD
+  const cFrom=Math.max(1,today-7), cTo=maxHD;
+  let cMax=1;
+  for(let d=cFrom;d<=cTo;d++){
+    const val=d<today?(actual[d]||0):(d===today?Math.max(actual[d]||0,proj[d]||0):(proj[d]||0));
+    if(val>cMax) cMax=val;
+  }
+  let barsHtml="";
+  for(let d=cFrom;d<=cTo;d++){
+    const isPast=d<today, isToday=d===today;
+    const val=isPast?(actual[d]||0):(isToday?Math.max(actual[d]||0,proj[d]||0):(proj[d]||0));
+    const h=val>0?Math.round(14+(val/cMax)*108):6;
+    const cls="an-tlbar"+(val===0?" gap":"")+(!isPast&&!isToday?" proj":"")+(isToday?" today-bar":"");
+    const dobj=simDateObj(d);
+    barsHtml+='<div class="an-tld" title="Giorno '+d+' · '+fmtDate(dobj)+' — '+(val>0?val+' vassoio/i':'nessuna raccolta')+'">'+
+      '<div class="'+cls+'" style="height:'+h+'px">'+(val>0?'<span class="cnt">'+val+'</span>':'')+'</div>'+
+      '<div class="an-tllbl'+(isToday?' today-l':'')+'"><b>'+(isToday?'oggi':d)+'</b>'+
+        dobj.toLocaleDateString("it-IT",{day:"numeric",month:"short"})+'</div></div>';
+  }
+
+  // breakdown giorno per giorno (da oggi a maxHD)
+  let daysHtml="";
+  for(let d=today;d<=maxHD;d++){
+    let items;
+    if(d===today){
+      items=trays.filter(o=>o.ph==="pronto"||o.ph==="oltre");
+    }else{
+      items=trays.filter(o=>harvestDay(o.t)===d);
+    }
+    const dobj=simDateObj(d), isToday=d===today, isGap=items.length===0;
+    let chips="";
+    if(isGap){
+      chips='<span class="dempty">— nessun vassoio pronto —</span>';
+    }else{
+      items.sort((x,y)=>x.vv.g-y.vv.g||x.vv.nome.localeCompare(y.vv.nome));
+      items.forEach(o=>{
+        const isOver=o.ph==="oltre";
+        chips+='<span class="an-chip'+(isOver?' over':'')+'" onclick="goToTray('+o.a+','+o.r+','+o.v+')">'+
+          '<span class="cdot" style="background:'+GROUPS[o.vv.g].color+'"></span>'+
+          o.vv.short+(isOver?' ⚠':'')+
+          '<span class="cpos">'+posLabel(o.a,o.r,o.v)+'</span></span>';
+      });
+    }
+    const tag=isToday?(items.length+' raccoglibili ora'):(isGap?'':items.length+' in maturazione');
+    daysHtml+='<div class="an-day'+(isToday?' is-today':'')+(isGap?' is-gap':'')+'">'+
+      '<div class="dd"><div class="dn">'+(isToday?'Oggi':'Giorno '+d)+'</div>'+
+        '<div class="dt">'+fmtDate(dobj)+'</div>'+
+        '<div class="dtag">'+tag+'</div></div>'+
+      '<div class="dchips">'+chips+'</div></div>';
+  }
+
+  // --- gantt per vassoio ---
+  let gMin=Infinity,gMax=-Infinity;
+  trays.forEach(o=>{
+    const s=o.t.sownDay-(o.vv.soak?1:0), e=o.t.sownDay+o.vv.r[1]+3;
+    if(s<gMin)gMin=s; if(e>gMax)gMax=e;
+  });
+  gMin=Math.min(gMin,today); gMax=Math.max(gMax,today+1);
+  const gSpan=Math.max(1,gMax-gMin);
+  const step=gSpan>60?10:gSpan>30?5:3;
+  let axisHtml="";
+  for(let d=Math.ceil(gMin/step)*step; d<=gMax; d+=step){
+    const left=(d-gMin)/gSpan*100;
+    axisHtml+='<div class="gantt-tick'+(Math.abs(d-today)<step/2?' today-tick':'')+'" style="position:absolute;left:'+left+'%;transform:translateX(-50%)">g'+d+'</div>';
+  }
+  const byVar={};
+  trays.forEach(o=>{ (byVar[o.vv.id]=byVar[o.vv.id]||[]).push(o); });
+  const varIds=Object.keys(byVar).sort((x,y)=>VById[x].g-VById[y].g||VById[x].nome.localeCompare(VById[y].nome));
+  const todayPct=(today-gMin)/gSpan*100;
+  let ganttHtml="";
+  varIds.forEach(vid=>{
+    const vv=VById[vid], list=byVar[vid].sort((x,y)=>x.t.sownDay-y.t.sownDay);
+    ganttHtml+='<div class="gantt-grp"><div class="gantt-gh">'+
+      '<span class="gd" style="background:'+GROUPS[vv.g].color+'"></span>'+vv.nome+
+      ' · '+list.length+' vassoi · raccolta '+vv.r[0]+'–'+vv.r[1]+'g</div>';
+    list.forEach(o=>{
+      const segs=trayPhaseSegments(vv,o.t.sownDay);
+      let segHtml="";
+      segs.forEach(seg=>{
+        const left=(seg[0]-gMin)/gSpan*100, w=(seg[1]-seg[0])/gSpan*100;
+        segHtml+='<div class="gantt-seg" style="left:'+left+'%;width:'+w+'%;background:'+PHASES[seg[2]].color+'"></div>';
+      });
+      const nowClamp=Math.max(gMin,Math.min(gMax,today));
+      const nowPct=(nowClamp-gMin)/gSpan*100;
+      const pi=PHASES[o.ph];
+      ganttHtml+='<div class="gantt-row">'+
+        '<div class="gantt-lbl"><span class="gn">'+vv.short+'</span><span class="gp">'+posLabel(o.a,o.r,o.v)+'</span></div>'+
+        '<div class="gantt-track" onclick="goToTray('+o.a+','+o.r+','+o.v+')" title="'+vv.nome+' — '+pi.lbl+' (g'+o.age+')">'+
+          segHtml+
+          '<div class="gantt-today" style="left:'+todayPct+'%"></div>'+
+          '<div class="gantt-now" style="left:'+nowPct+'%;background:'+pi.color+'"></div>'+
+        '</div></div>';
+    });
+    ganttHtml+='</div>';
+  });
+  let gLegend="";
+  ["ammollo","buio","germ","luce","pronto","oltre"].forEach(k=>{
+    gLegend+='<span><i style="background:'+PHASES[k].color+'"></i>'+PHASES[k].lbl+'</span>';
+  });
+
+  root.innerHTML=
+    '<div class="an-head"><h2>Analisi dettagliata</h2>'+
+      '<p>Sincronizzata con la simulazione · giorno '+today+' ('+(state.timeMode==="real"?"tempo reale":"simulato")+')</p></div>'+
+    '<div class="an-stats">'+
+      '<div class="an-stat"><div class="n">'+trays.length+'</div><div class="l">Vassoi attivi</div></div>'+
+      '<div class="an-stat go"><div class="n">'+ready+'</div><div class="l">Da raccogliere ora</div></div>'+
+      '<div class="an-stat"><div class="n">'+tom+'</div><div class="l">Pronti domani</div></div>'+
+      '<div class="an-stat over"><div class="n">'+over+'</div><div class="l">Oltre raccolta</div></div>'+
+      '<div class="an-stat"><div class="n">'+(nextIn===null?"—":"+"+nextIn+"g")+'</div><div class="l">Prossima raccolta</div></div>'+
+    '</div>'+
+    '<div class="an-card">'+
+      '<h3>Continuità raccolta</h3>'+
+      '<div class="csub">Vassoi pronti per giorno. Le barre a righe rosse sono giorni vuoti: lì la rotazione ha un buco.</div>'+
+      '<div class="an-tl">'+barsHtml+'</div>'+
+      '<div class="an-days">'+daysHtml+'</div>'+
+    '</div>'+
+    '<div class="an-card">'+
+      '<h3>Finestra temporale per vassoio</h3>'+
+      '<div class="csub">Ogni barra è il ciclo di vita di un vassoio: dalla semina alla fine della finestra di raccolta. La linea verticale è oggi.</div>'+
+      '<div style="overflow-x:auto"><div style="min-width:680px">'+
+        '<div class="gantt-axis">'+axisHtml+'</div>'+
+        ganttHtml+
+        '<div class="gantt-legend">'+gLegend+'</div>'+
+      '</div></div>'+
+    '</div>';
+}
+
+function goToTray(a,r,v){
+  viewMode="operativa";
+  render();
+  openTrayModal(a,r,v);
+}
+
+/* ============ MODALI ============ */
+const overlay=document.getElementById("overlay");
+const modalEl=document.getElementById("modal");
+function showModal(html){ modalEl.innerHTML=html; overlay.classList.add("show"); }
+function closeModal(){ overlay.classList.remove("show"); }
+overlay.addEventListener("click",e=>{ if(e.target===overlay) closeModal(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeModal(); });
+
+let seedTarget=null;
+function openSeedModal(a,r,v){
+  seedTarget=[a,r,v];
+  showModal(
+    '<div class="modal-head"><div><h2>Semina una vaschetta</h2>'+
+    '<p>'+posLabel(a,r,v).replace(/·/g," · ")+'</p></div>'+
+    '<button class="x" onclick="closeModal()">✕</button></div>'+
+    '<div class="modal-body">'+
+      '<input class="search" id="varSearch" placeholder="Cerca varietà…" autocomplete="off">'+
+      '<div id="varList"></div></div>');
+  document.getElementById("varSearch").addEventListener("input",renderVarList);
+  renderVarList();
+  document.getElementById("varSearch").focus();
+}
+function renderVarList(){
+  const q=(document.getElementById("varSearch").value||"").toLowerCase().trim();
+  const box=document.getElementById("varList"); box.innerHTML="";
+  [1,2,3,4].forEach(g=>{
+    const vs=VARIETIES.filter(v=>v.g===g && v.nome.toLowerCase().includes(q));
+    if(!vs.length) return;
+    const block=document.createElement("div"); block.className="grp-block";
+    block.innerHTML='<div class="grp-title"><span class="gd" style="background:'+GROUPS[g].color+'"></span>'+
+      'Gruppo '+g+' — '+GROUPS[g].nome+' · '+GROUPS[g].range+'</div>';
+    const grid=document.createElement("div"); grid.className="var-grid";
+    vs.forEach(v=>{
+      const b=document.createElement("button"); b.className="var-pick";
+      b.innerHTML='<div class="vpn">'+v.nome+(v.stock?'':' <span class="tag-stock">non in stock</span>')+'</div>'+
+        '<div class="vpd">R '+v.r[0]+'–'+v.r[1]+'g'+(v.soak?' · <span class="soak">ammollo '+v.soak.temp.toLowerCase()+'</span>':'')+'</div>';
+      b.onclick=()=>{ seedTray(seedTarget[0],seedTarget[1],seedTarget[2],v.id); closeModal(); render();
+        toast("Seminato <b>"+v.nome+"</b>"+(v.soak?" — oggi in ammollo, semina effettiva domani.":".")); };
+      grid.appendChild(b);
+    });
+    block.appendChild(grid); box.appendChild(block);
+  });
+  if(!box.innerHTML) box.innerHTML='<div class="muted">Nessuna varietà trovata.</div>';
+}
+
+function openTrayModal(a,r,v){
+  const t=state.rack[a][r][v]; if(!t) return;
+  const vv=VById[t.varietyId], age=ageOf(t), ph=phaseOf(vv,age), pi=PHASES[ph];
+  const canHarvest = ph==="pronto"||ph==="oltre";
+  const eb=earlyBound(vv);
+  const growth=Math.max(0,Math.min(1,age/vv.r[0]));
+
+  let picks="";
+  PHASE_ORDER.forEach(k=>{
+    if(k==="ammollo" && !vv.soak) return;
+    if(k==="buio" && vv.b[1]===0) return;
+    if(k==="germ" && vv.b[1]>0) return;
+    const p=PHASES[k];
+    picks+='<button class="pp'+(k===ph?' active':'')+'" onclick="setPhase('+a+','+r+','+v+',\''+k+'\')">'+
+      '<span class="dot" style="background:'+p.color+'"></span>'+p.lbl+'</button>';
+  });
+
+  let soakRow, soakTip="";
+  if(vv.soak){
+    const st=SOAK_TEMP[vv.soak.temp]||{desc:""};
+    soakRow='<div class="drow"><span class="k">Ammollo</span><span class="v2">'+vv.soak.ore+' · '+vv.soak.temp+'</span></div>';
+    if(vv.soak.temp==="Caldo"||vv.soak.temp==="Tiepido")
+      soakTip='<div class="warn-note">💧 Ammollo in '+st.desc+'. Una borraccia termica aiuta a mantenere la temperatura durante le ore di posa.</div>';
+  } else {
+    soakRow='<div class="drow"><span class="k">Ammollo</span><span class="v2">non necessario</span></div>';
+  }
+
+  showModal(
+    '<div class="modal-head"><div><h2>'+vv.nome+(vv.stock?'':' <span class="tag-stock">non in stock</span>')+'</h2>'+
+    '<p>'+posLabel(a,r,v).replace(/·/g," · ")+' — Gruppo '+vv.g+' ('+GROUPS[vv.g].nome+') · Difficoltà: '+vv.diff+'</p></div>'+
+    '<button class="x" onclick="closeModal()">✕</button></div>'+
+    '<div class="modal-body">'+
+      '<div class="detail-spr"><div class="detail-tray"><div class="tray-body">'+traySVG(ph,growth)+'<div class="tray-rim"></div></div></div></div>'+
+      '<div class="drow"><span class="k">Fase attuale</span><span class="v2" style="color:'+pi.color+'">'+pi.lbl+'</span></div>'+
+      '<div class="drow"><span class="k">Età del vassoio</span><span class="v2">'+(age<0?"in ammollo":age+" giorni")+'</span></div>'+
+      '<div class="drow"><span class="k">Seminato</span><span class="v2" style="text-transform:capitalize">'+fmtDate(simDateObj(t.sownDay),true)+'</span></div>'+
+      '<div class="drow"><span class="k">Finestra di raccolta</span><span class="v2" style="text-transform:capitalize">'+fmtDate(simDateObj(t.sownDay+vv.r[0]))+' → '+fmtDate(simDateObj(t.sownDay+vv.r[1]))+'</span></div>'+
+      '<div class="drow"><span class="k">'+(vv.b[1]>0?"Buio":"Germogliazione")+' / Luce</span><span class="v2">'+(vv.b[1]>0?("buio "+vv.b[0]+"–"+vv.b[1]+"g"):("germ. "+vv.germ[0]+"–"+vv.germ[1]+"g"))+' → luce dal g'+eb+'</span></div>'+
+      '<div class="drow"><span class="k">Germogliazione</span><span class="v2">'+vv.germ[0]+'–'+vv.germ[1]+' giorni</span></div>'+
+      '<div class="drow"><span class="k">Microgreens (raccolta)</span><span class="v2">'+vv.r[0]+'–'+vv.r[1]+' giorni dalla semina</span></div>'+
+      soakRow+
+      (vv.nota?'<div class="warn-note">⚠ '+vv.nota+'</div>':'')+
+      soakTip+
+      '<div class="section-lbl">Cambia fase manualmente</div>'+
+      '<div class="phase-pick">'+picks+'</div>'+
+      '<div class="sub">Ricalibra la data di semina così che il vassoio risulti oggi all\'inizio della fase scelta.</div>'+
+    '</div>'+
+    '<div class="modal-foot">'+
+      '<button class="btn ghost" onclick="clearTray('+a+','+r+','+v+')">Svuota slot</button>'+
+      '<button class="btn'+(canHarvest?' primary':'')+'" '+(canHarvest?'':'disabled')+' onclick="harvestTray('+a+','+r+','+v+')">✓ Raccogli</button>'+
+    '</div>');
+}
+
+let rotMode = "regime";
+function openRotationModal(mode){
+  rotMode = mode==="avanti" ? "avanti" : "regime";
+  const isFwd = rotMode==="avanti";
+  let opts="";
+  [1,2,3,4].forEach(g=>{
+    opts+='<optgroup label="Gruppo '+g+' — '+GROUPS[g].nome+'">';
+    VARIETIES.filter(v=>v.g===g).forEach(v=>{
+      opts+='<option value="'+v.id+'">'+v.nome+(v.stock?'':' (non in stock)')+' — ciclo R '+v.r[0]+'–'+v.r[1]+'g, semina ogni '+v.freq+'g</option>';
+    });
+    opts+='</optgroup>';
+  });
+  showModal(
+    '<div class="modal-head"><div><h2>'+(isFwd?'↗ Rotazione da vuoto':'⟳ Rotazione a regime')+'</h2>'+
+    '<p>'+(isFwd?'Semina scaglionata nei giorni futuri — avvio da serra vuota':'Riempie il rack con vassoi già a fasi diverse')+'</p></div>'+
+    '<button class="x" onclick="closeModal()">✕</button></div>'+
+    '<div class="modal-body">'+
+      '<div class="fld"><label>Varietà</label><select id="rotVar">'+opts+'</select></div>'+
+      '<div class="fld"><label>Numero di vassoi in rotazione</label>'+
+        '<input type="number" id="rotN" min="1" max="216" value="5"></div>'+
+      '<div class="warn-note" id="rotInfo"></div></div>'+
+    '<div class="modal-foot">'+
+      '<button class="btn ghost" onclick="closeModal()">Annulla</button>'+
+      '<button class="btn primary" onclick="confirmRotation()">'+(isFwd?'↗ Avvia da vuoto':'⟳ Avvia a regime')+'</button></div>');
+  const upd=()=>{
+    const v=VById[document.getElementById("rotVar").value];
+    document.getElementById("rotInfo").innerHTML = isFwd
+      ? 'I vassoi vengono seminati a partire da oggi, uno ogni <b>'+v.freq+' giorni</b>. Il rack parte vuoto e si riempie nel tempo: avanza i giorni per vedere crescita e prime raccolte. Slot liberi disponibili: <b>'+freeSlots().length+'</b>.'
+      : 'I vassoi vengono sfalsati di <b>'+v.freq+' giorni</b> l\'uno dall\'altro e retrodatati: il rack nasce già pieno di vassoi a fasi diverse, con raccolta subito attiva. Slot liberi disponibili: <b>'+freeSlots().length+'</b>.';
+  };
+  document.getElementById("rotVar").addEventListener("change",upd);
+  document.getElementById("rotN").addEventListener("input",upd);
+  upd();
+}
+function confirmRotation(){
+  runRotation(document.getElementById("rotVar").value, Math.max(1,parseInt(document.getElementById("rotN").value)||1), rotMode);
+}
+
+function openConfigModal(){
+  showModal(
+    '<div class="modal-head"><div><h2>Configura il rack</h2>'+
+    '<p>Struttura della serra</p></div>'+
+    '<button class="x" onclick="closeModal()">✕</button></div>'+
+    '<div class="modal-body">'+
+      '<div class="fld"><label>Numero di scaffali</label>'+
+        '<input type="number" id="cfgSc" min="1" max="6" value="'+state.scaffali+'"></div>'+
+      '<div class="fixed-info">'+
+        '<div class="fi"><div class="n">6</div><div class="l">Ripiani / scaffale</div></div>'+
+        '<div class="fi"><div class="n">12</div><div class="l">Vaschette / ripiano</div></div>'+
+      '</div>'+
+      '<div class="sub">Ripiani e vaschette sono fissi: rispecchiano la struttura reale (6 × 12 = 72 vaschette per scaffale).</div>'+
+      '<div class="warn-note">Riducendo gli scaffali, i vassoi che non trovano posto vengono rimossi.</div></div>'+
+    '<div class="modal-foot">'+
+      '<button class="btn ghost" onclick="closeModal()">Annulla</button>'+
+      '<button class="btn primary" onclick="applyConfig()">Applica</button></div>');
+}
+function applyConfig(){
+  const sc=Math.max(1,Math.min(6,parseInt(document.getElementById("cfgSc").value)||3));
+  const trays=[]; eachTray(t=>trays.push(t));
+  state.scaffali=sc;
+  buildRack(state);
+  let k=0;
+  for(let a=0;a<sc&&k<trays.length;a++)
+    for(let r=0;r<state.ripiani&&k<trays.length;r++)
+      for(let v=0;v<state.vasch&&k<trays.length;v++)
+        state.rack[a][r][v]=trays[k++];
+  const dropped=trays.length-k;
+  save(); closeModal(); render();
+  toast(dropped>0?'Rack ridimensionato — <b>'+dropped+'</b> vassoi rimossi.':'Rack ridimensionato.');
+}
+
+/* ============ TOAST ============ */
+function toast(html, actions, isErr){
+  const wrap=document.getElementById("toastWrap");
+  const el=document.createElement("div");
+  el.className="toast"+(isErr?" err":"");
+  el.innerHTML='<span>'+html+'</span>';
+  if(actions) actions.forEach(act=>{
+    const b=document.createElement("button"); b.innerHTML=act.label;
+    b.onclick=()=>{ act.fn(); el.remove(); };
+    el.appendChild(b);
+  });
+  const x=document.createElement("button"); x.className="tx"; x.innerHTML="✕";
+  x.onclick=()=>el.remove(); el.appendChild(x);
+  wrap.appendChild(el);
+  setTimeout(()=>{ if(el.parentNode) el.remove(); }, actions?9000:4200);
+}
+
+/* ============ INIT ============ */
+function init(){
+  document.getElementById("verTag").textContent="v"+VERSION;
+  state = load() || (()=>{ const s=defaultState(); buildRack(s); return s; })();
+  if(!state.log) state.log={};
+  if(!state.counter) state.counter=1;
+  if(!state.timeMode) state.timeMode="sim";
+
+  document.getElementById("dayBack").onclick=()=>advanceDay(-1);
+  document.getElementById("dayFwd").onclick =()=>advanceDay(1);
+  document.getElementById("dayWeek").onclick=()=>advanceDay(7);
+  document.getElementById("dayWeekBack").onclick=()=>advanceDay(-7);
+  document.getElementById("startDate").onchange=e=>{ if(e.target.value){ state.startDate=e.target.value; save(); render(); } };
+  document.getElementById("btnRotRegime").onclick=()=>openRotationModal("regime");
+  document.getElementById("btnRotAvanti").onclick=()=>openRotationModal("avanti");
+  document.getElementById("btnConfig").onclick=openConfigModal;
+
+  // selettore vista
+  document.getElementById("viewOp").onclick=()=>{ viewMode="operativa"; render(); };
+  document.getElementById("viewAn").onclick=()=>{ viewMode="analisi"; render(); };
+
+  // switch modalità tempo
+  document.getElementById("tmSim").onclick=()=>{
+    if(state.timeMode==="sim") return;
+    state.timeMode="sim"; save(); render();
+    toast("Modalità <b>Simulazione</b> — il giorno si controlla a mano.");
+  };
+  document.getElementById("tmReal").onclick=()=>{
+    if(state.timeMode==="real") return;
+    state.timeMode="real"; save(); render();
+    toast("Modalità <b>Reale</b> — il giorno segue il calendario (dalla data d'inizio).");
+  };
+
+  document.getElementById("btnReset").onclick=()=>{
+    if(confirm("Azzerare tutto? Vassoi, registro raccolte e giorno simulato verranno cancellati.")){
+      const sd=state.startDate, sc=state.scaffali, tm=state.timeMode;
+      state=defaultState(); state.startDate=sd; state.scaffali=sc; state.timeMode=tm; buildRack(state);
+      collapsed.clear(); save(); render(); toast("Simulazione azzerata.");
+    }
+  };
+  render();
+}
+window.openRotationModal=openRotationModal;
+window.openSeedModal=openSeedModal;
+window.openTrayModal=openTrayModal;
+window.harvestTray=harvestTray;
+window.setPhase=setPhase;
+window.clearTray=clearTray;
+window.confirmRotation=confirmRotation;
+window.applyConfig=applyConfig;
+window.closeModal=closeModal;
+window.goToTray=goToTray;
+init();
+</script>
+</body>
+</html>
